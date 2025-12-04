@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano de Treino: Mulher 50+ (Emagrecimento e Condicionamento)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts: Noto Sans for clean typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Warm Neutrals & Calm Energy -->
+    <!-- Background: Stone-50 (Warm White) -->
+    <!-- Primary Text: Stone-800 (Dark Warm Grey) -->
+    <!-- Accents: Teal-600 (Calm Energy), Orange-500 (Intensity), Slate-400 (Neutral) -->
+    
+    <style>
+        body {
+            font-family: 'Noto Sans', sans-serif;
+            background-color: #fafaf9; /* tailwind stone-50 */
+            color: #292524; /* tailwind stone-800 */
+        }
+
+        /* Chart Container Styling Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px; /* Explicit max-width as requested */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px; /* Base height */
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom Scrollbar for text panels */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: #d6d3d1; 
+            border-radius: 10px;
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #0d9488; /* teal-600 */
+            color: #0f766e; /* teal-700 */
+            font-weight: 700;
+        }
+        .tab-inactive {
+            color: #78716c; /* stone-500 */
+            border-bottom: 3px solid transparent;
+        }
+        .tab-inactive:hover {
+            color: #44403c; /* stone-700 */
+            border-bottom: 3px solid #e7e5e4; /* stone-200 */
+        }
+    </style>
+
+    <!-- Application Structure Plan: 
+         1. Header: User Profile Summary (Target Audience & Goals).
+         2. Navigation: Tabs for Overview, Day 1, Day 2, Day 3.
+         3. Dynamic Content Area:
+            - Overview: High-level weekly balance chart.
+            - Day View: 
+                - Top: Key Stats (Duration, Focus, Equipment).
+                - Middle: "Intensity Wave" Chart (Line chart showing effort 1-10 over the 30 mins). This visualizes the HIIT/Interval nature.
+                - Bottom: Interactive Phase List. Clicking a phase shows details/tips.
+         4. Exercise Detail Modal: Simple JS overlay for specific exercise instructions (e.g., Wall Push-up).
+         
+         WHY: This structure moves away from a static table. The "Intensity Wave" chart helps the user visualize *how* the workout feels over time (peaks and valleys), which is crucial for HIIT.
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Goal: Visualize Intensity/Effort over time.
+            - Method: Line Chart (Chart.js).
+            - Interaction: Hover to see specific instructions for that minute.
+            - Justification: Tables are hard to "feel". A line graph showing the spikes (sprints) vs recovery makes the interval structure immediately obvious.
+         2. Goal: Show Workout Composition.
+            - Method: Doughnut Chart.
+            - Interaction: Simple tooltip.
+            - Justification: Shows balance between Cardio, Strength, and Rest.
+         3. Goal: Explain Exercises.
+            - Method: Interactive Cards/List.
+            - Interaction: Click to expand details.
+            - Justification: Keeps the UI clean, revealing text only when needed.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header Section -->
+    <header class="bg-white shadow-sm border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-teal-800 tracking-tight">Vitalidade 50+</h1>
+                <p class="text-sm text-stone-500">Programa de Emagrecimento e Condicionamento</p>
+            </div>
+            <div class="mt-2 md:mt-0 flex gap-4 text-sm font-medium text-stone-600 bg-stone-100 px-4 py-2 rounded-full">
+                <span class="flex items-center gap-1">⏱️ 30 Minutos</span>
+                <span class="border-r border-stone-300 h-4 self-center"></span>
+                <span class="flex items-center gap-1">📅 3x Semana</span>
+                <span class="border-r border-stone-300 h-4 self-center"></span>
+                <span class="flex items-center gap-1">🚲 Bike + Corpo</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white border-b border-stone-200">
+        <div class="max-w-6xl mx-auto px-4 flex overflow-x-auto space-x-8" id="nav-container">
+            <!-- Buttons injected by JS -->
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-6xl mx-auto px-4 py-8 w-full">
+        
+        <!-- Welcome/Intro Context Block -->
+        <div id="intro-context" class="mb-8 p-6 bg-stone-100 rounded-xl border-l-4 border-teal-500">
+            <h2 class="text-xl font-bold text-stone-800 mb-2">Seu Painel de Treino Semanal</h2>
+            <p class="text-stone-600 leading-relaxed">
+                Este aplicativo transforma sua rotina de 30 minutos em um guia visual. 
+                Navegue pelas abas acima para ver os detalhes de cada dia. 
+                Os gráficos de <strong>"Onda de Intensidade"</strong> ajudarão você a entender quando acelerar e quando recuperar o fôlego.
+                Lembre-se: O segredo é a consistência.
+            </p>
+        </div>
+
+        <!-- Dynamic View Container -->
+        <div id="view-container" class="animate-fade-in">
+            <!-- Content injected by JS -->
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-800 text-stone-300 py-8 mt-8">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-sm">Desenvolvido com base no relatório de treino personalizado.</p>
+            <p class="text-xs text-stone-500 mt-2">Consulte sempre um médico antes de iniciar atividades físicas intensas.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- Data Model ---
+        const appData = {
+            overview: {
+                title: "Visão Geral da Semana",
+                description: "Sua semana é equilibrada entre cardio para queima de calorias e força para proteção muscular e articular.",
+                stats: {
+                    days: 3,
+                    totalMinutes: 90,
+                    focus: "Misto (Cardio + Força)"
+                },
+                chartData: [40, 40, 20] // Cardio, Força, Flexibilidade/Recuperação (approx %)
+            },
+            days: [
+                {
+                    id: "day1",
+                    label: "Dia 1: Cardio (Bike)",
+                    title: "Foco em Cardio e Resistência",
+                    focus: "Queima Calórica & Coração",
+                    equipment: "Bicicleta Ergométrica",
+                    description: "Treino intervalado na bicicleta. Alternamos momentos de esforço moderado com 'sprints' curtos para acelerar o metabolismo.",
+                    chartConfig: {
+                        labels: [0, 5, 10, 11, 14, 15, 18, 19, 22, 25, 30], // Time markers
+                        data: [3, 3, 6, 6, 8, 4, 8, 4, 8, 4, 6, 2], // Intensity 1-10
+                        datasetLabel: "Nível de Esforço (1-10)"
+                    },
+                    phases: [
+                        { time: "0-5 min", name: "Aquecimento", detail: "Pedalada Leve (Nível 3). Respire fundo.", type: "warmup" },
+                        { time: "5-10 min", name: "Base Contínua", detail: "Pedalada Moderada (Nível 6). Ritmo constante.", type: "main" },
+                        { time: "10-22 min", name: "Bloco HIIT (3x)", detail: "1 min Sprint (Nível 9) + 3 min Recuperação (Nível 4). Repita 3 vezes.", type: "high" },
+                        { time: "22-25 min", name: "Finalização", detail: "Pedalada Moderada (Nível 6). Sustente o ritmo.", type: "main" },
+                        { time: "25-30 min", name: "Desaquecimento", detail: "Pedalada muito leve e alongamento (Nível 2).", type: "cool" }
+                    ]
+                },
+                {
+                    id: "day2",
+                    label: "Dia 2: Força (Corpo)",
+                    title: "Foco em Força e Estabilidade",
+                    focus: "Músculos & Ossos",
+                    equipment: "Cadeira, Parede, Toalha",
+                    description: "Circuito usando o peso do corpo. Fundamental para manter a massa magra e proteger as articulações aos 50 anos.",
+                    chartConfig: {
+                        // Representing sets as blocks of intensity
+                        labels: ["Aq", "R1", "Pausa", "R2", "Pausa", "R3", "Pausa", "R4", "Final"], 
+                        data: [3, 7, 0, 7, 0, 7, 0, 7, 2],
+                        datasetLabel: "Esforço Muscular"
+                    },
+                    exercises: [
+                        { name: "Agachamento na Cadeira", target: "Pernas/Glúteos", instruction: "Sente e levante da cadeira mantendo as costas retas. Não use as mãos se possível." },
+                        { name: "Flexão na Parede", target: "Peito/Braços", instruction: "Apoie as mãos na parede, afaste os pés. Flexione os cotovelos aproximando o peito da parede." },
+                        { name: "Ponte de Glúteo", target: "Core/Glúteos", instruction: "Deitada, eleve o quadril até formar uma linha reta dos ombros aos joelhos. Contraia o glúteo." },
+                        { name: "Remada com Toalha", target: "Costas", instruction: "Sentada, segure uma toalha firme à frente e puxe em direção ao peito, simulando força." }
+                    ],
+                    phases: [
+                        { time: "0-5 min", name: "Aquecimento", detail: "Caminhada no lugar + Rotação de ombros.", type: "warmup" },
+                        { time: "5-25 min", name: "Circuito (4 Rodadas)", detail: "45s de cada exercício acima, seguidos de 60s de descanso entre rodadas.", type: "main" },
+                        { time: "25-30 min", name: "Desaquecimento", detail: "Alongamento estático (Pernas e Peito).", type: "cool" }
+                    ]
+                },
+                {
+                    id: "day3",
+                    label: "Dia 3: Misto (Potência)",
+                    title: "Potência e Condicionamento Metabólico",
+                    focus: "Desafio Total",
+                    equipment: "Bicicleta + Peso Corporal",
+                    description: "O dia mais dinâmico. Você vai sair da bicicleta para fazer exercícios no chão e voltar. Ótimo para agilidade.",
+                    chartConfig: {
+                        labels: ["Aq", "Ciclo 1", "Ciclo 2", "Ciclo 3", "Ciclo 4", "Final"],
+                        data: [3, 8, 8, 8, 9, 2], // Intensity ramping up slightly
+                        datasetLabel: "Intensidade Geral"
+                    },
+                    phases: [
+                        { time: "0-5 min", name: "Aquecimento", detail: "Pedalada Leve + Rotação de quadris.", type: "warmup" },
+                        { time: "5-25 min", name: "Combo Bike + Solo", detail: "2min Bike Forte -> 1min Marcha -> 1min Abdominal -> 1min Bike Leve. (4x)", type: "high" },
+                        { time: "25-30 min", name: "Desaquecimento", detail: "Pedalada Leve e Relaxamento.", type: "cool" }
+                    ]
+                }
+            ]
+        };
+
+        // --- State Management ---
+        let currentTab = 'overview';
+
+        // --- DOM Elements ---
+        const navContainer = document.getElementById('nav-container');
+        const viewContainer = document.getElementById('view-container');
+        let currentChartInstance = null; // Store chart instance to destroy/update
+
+        // --- Initialization ---
+        function init() {
+            renderNav();
+            renderView('overview');
+        }
+
+        // --- Navigation Logic ---
+        function renderNav() {
+            navContainer.innerHTML = '';
+            
+            // Overview Tab
+            const overviewBtn = createTabButton('overview', 'Visão Geral', currentTab === 'overview');
+            overviewBtn.onclick = () => switchTab('overview');
+            navContainer.appendChild(overviewBtn);
+
+            // Day Tabs
+            appData.days.forEach(day => {
+                const btn = createTabButton(day.id, day.label, currentTab === day.id);
+                btn.onclick = () => switchTab(day.id);
+                navContainer.appendChild(btn);
+            });
+        }
+
+        function createTabButton(id, label, isActive) {
+            const btn = document.createElement('button');
+            btn.className = `whitespace-nowrap py-4 px-1 text-sm font-medium transition-colors duration-200 ${isActive ? 'tab-active' : 'tab-inactive'}`;
+            btn.innerText = label;
+            return btn;
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            renderNav();
+            renderView(tabId);
+        }
+
+        // --- View Rendering ---
+        function renderView(viewId) {
+            viewContainer.innerHTML = ''; // Clear current view
+            viewContainer.className = 'opacity-0 transition-opacity duration-300';
+            
+            setTimeout(() => {
+                if (viewId === 'overview') {
+                    renderOverview();
+                } else {
+                    const dayData = appData.days.find(d => d.id === viewId);
+                    renderDayDetail(dayData);
+                }
+                viewContainer.className = 'opacity-100 transition-opacity duration-300';
+            }, 50);
+        }
+
+        // --- Overview View ---
+        function renderOverview() {
+            const html = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Text Column -->
+                    <div class="space-y-6">
+                        <h3 class="text-2xl font-bold text-stone-800">${appData.overview.title}</h3>
+                        <p class="text-stone-600">${appData.overview.description}</p>
+                        
+                        <div class="grid grid-cols-3 gap-4 mt-6">
+                            <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-200 text-center">
+                                <div class="text-2xl font-bold text-teal-600">${appData.overview.stats.days}</div>
+                                <div class="text-xs text-stone-500 uppercase tracking-wide">Dias/Semana</div>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-200 text-center">
+                                <div class="text-2xl font-bold text-teal-600">${appData.overview.stats.totalMinutes}</div>
+                                <div class="text-xs text-stone-500 uppercase tracking-wide">Minutos Totais</div>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-200 text-center">
+                                <div class="text-2xl font-bold text-teal-600">3</div>
+                                <div class="text-xs text-stone-500 uppercase tracking-wide">Tipos de Estímulo</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                            <h4 class="font-bold text-orange-800 mb-2">💡 Regra de Ouro</h4>
+                            <p class="text-sm text-orange-800">Sempre inclua os 5 minutos de aquecimento e os 5 minutos de volta à calma. Eles não são opcionais; são sua segurança contra lesões.</p>
+                        </div>
+                    </div>
+
+                    <!-- Chart Column -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 flex flex-col items-center">
+                        <h4 class="text-lg font-semibold text-stone-700 mb-4 w-full text-center">Distribuição do Foco</h4>
+                        <div class="chart-container">
+                            <canvas id="overviewChart"></canvas>
+                        </div>
+                        <p class="text-xs text-center text-stone-400 mt-4">Estimativa de esforço relativo semanal</p>
+                    </div>
+                </div>
+            `;
+            viewContainer.innerHTML = html;
+            
+            // Render Chart
+            const ctx = document.getElementById('overviewChart').getContext('2d');
+            if (currentChartInstance) currentChartInstance.destroy();
+            
+            currentChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Cardio (Bike)', 'Força (Corpo)', 'Recuperação/Flexibilidade'],
+                    datasets: [{
+                        data: appData.overview.chartData,
+                        backgroundColor: ['#f97316', '#0d9488', '#94a3b8'], // Orange, Teal, Slate
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // --- Day Detail View ---
+        function renderDayDetail(day) {
+            // Build Exercise HTML if exists
+            let exercisesHtml = '';
+            if (day.exercises) {
+                exercisesHtml = `
+                    <div class="mt-8">
+                        <h4 class="text-lg font-bold text-stone-800 mb-4">📚 Biblioteca de Movimentos (Dia ${day.id.replace('day', '')})</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${day.exercises.map(ex => `
+                                <div class="bg-white p-4 rounded-lg border border-stone-200 hover:border-teal-400 transition-colors cursor-pointer group">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <h5 class="font-bold text-teal-700 group-hover:text-teal-900">${ex.name}</h5>
+                                        <span class="text-xs bg-stone-100 text-stone-500 px-2 py-1 rounded">${ex.target}</span>
+                                    </div>
+                                    <p class="text-sm text-stone-600">${ex.instruction}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            const html = `
+                <div class="space-y-8">
+                    <!-- Top Info Card -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-8 border-teal-500 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="text-2xl font-bold text-stone-800">${day.title}</h3>
+                            <p class="text-stone-600 mt-1 max-w-2xl">${day.description}</p>
+                        </div>
+                        <div class="text-right min-w-[150px]">
+                            <div class="text-sm text-stone-500">Equipamento</div>
+                            <div class="font-semibold text-stone-800">${day.equipment}</div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Chart Section -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-lg font-semibold text-stone-700">Onda de Intensidade (30 Minutos)</h4>
+                            <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">Escala de Esforço 1-10</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="dayChart"></canvas>
+                        </div>
+                        <p class="text-xs text-center text-stone-400 mt-2">Picos indicam momentos de alto esforço, vales são recuperação.</p>
+                    </div>
+
+                    <!-- Timeline/Phase List -->
+                    <div class="grid grid-cols-1 gap-4">
+                        <h4 class="text-lg font-bold text-stone-800">Passo a Passo do Treino</h4>
+                        ${day.phases.map(phase => {
+                            let borderColor = 'border-stone-300';
+                            let icon = '⏱️';
+                            let bgColor = 'bg-white';
+                            
+                            if (phase.type === 'warmup') { borderColor = 'border-blue-300'; icon = '🧘‍♀️'; bgColor = 'bg-blue-50/50'; }
+                            if (phase.type === 'main') { borderColor = 'border-teal-400'; icon = '🚴‍♀️'; }
+                            if (phase.type === 'high') { borderColor = 'border-orange-500'; icon = '🔥'; bgColor = 'bg-orange-50/50'; }
+                            if (phase.type === 'cool') { borderColor = 'border-green-300'; icon = '🌱'; bgColor = 'bg-green-50/50'; }
+
+                            return `
+                                <div class="flex items-center p-4 rounded-lg border-l-4 ${borderColor} ${bgColor} shadow-sm transition-transform hover:scale-[1.01]">
+                                    <div class="mr-4 text-2xl">${icon}</div>
+                                    <div class="flex-grow">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="font-bold text-stone-800">${phase.name}</span>
+                                            <span class="text-sm font-mono text-stone-500 bg-white px-2 rounded border border-stone-200">${phase.time}</span>
+                                        </div>
+                                        <p class="text-sm text-stone-600">${phase.detail}</p>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    ${exercisesHtml}
+                </div>
+            `;
+            viewContainer.innerHTML = html;
+
+            // Render Chart
+            const ctx = document.getElementById('dayChart').getContext('2d');
+            if (currentChartInstance) currentChartInstance.destroy();
+
+            // Determine chart type based on day (Line for flows, Bar for discrete sets)
+            const chartType = day.id === 'day2' ? 'bar' : 'line';
+            const tension = day.id === 'day2' ? 0 : 0.4;
+
+            currentChartInstance = new Chart(ctx, {
+                type: chartType,
+                data: {
+                    labels: day.chartConfig.labels,
+                    datasets: [{
+                        label: day.chartConfig.datasetLabel,
+                        data: day.chartConfig.data,
+                        borderColor: '#0d9488', // Teal
+                        backgroundColor: (context) => {
+                            const ctx = context.chart.ctx;
+                            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+                            gradient.addColorStop(0, 'rgba(13, 148, 136, 0.5)'); // Teal with opacity
+                            gradient.addColorStop(1, 'rgba(13, 148, 136, 0.0)');
+                            return gradient;
+                        },
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#f97316', // Orange points
+                        pointRadius: 4,
+                        fill: true,
+                        tension: tension
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: { display: true, text: 'Intensidade (1-10)' },
+                            grid: { color: '#e7e5e4' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y;
+                                    }
+                                    // Custom messages based on intensity
+                                    if(context.parsed.y >= 8) return label + " (Muito Intenso!)";
+                                    if(context.parsed.y <= 3) return label + " (Leve/Recuperação)";
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Run Init
+        init();
+
+    </script>
+</body>
+</html>
